@@ -8,9 +8,12 @@
 //!   and grouped clipping layers stop a deep knockout at their bottom, as Photoshop renders it
 //!   (see [`Scope`]); pass-through groups let it through. Fill opacity sets how much of the layer
 //!   shows over the knocked-out area, layer opacity how strong the whole knockout is.
-//! - **Blend Clipped Layers as Group off.** The base composites alone; each clipped layer then
-//!   composites onto the result in its own mode, kept inside the base's shape (its alpha with
-//!   masks, times its opacity).
+//! - **Blend Clipped Layers as Group off.** The base composites at full opacity without its
+//!   masks; each clipped layer then composites onto the result in its own mode, kept inside the
+//!   base's shape, and the base's opacity and masks fade the whole result into the backdrop, as a
+//!   group's do. A base with effects, a knockout, Dissolve, a gradient or pattern fill its masks
+//!   lay out, or a Frame stroke instead composites alone, its clipped layers kept inside its
+//!   alpha with masks, times its opacity.
 //! - **Transparency Shapes Layer off.** The layer's effects and knockout cover the whole layer
 //!   (its masks still apply) instead of following its transparency. In the special eight
 //!   ([`crate::psblend::fill_is_special`]) the layer's own transparency then blends as Fill does
@@ -30,12 +33,13 @@
 
 use std::borrow::Cow;
 
-use photocraft_doc::{Knockout, Layer, LayerContent};
+use photocraft_color::blend::BlendMode;
+use photocraft_doc::{Fill, Knockout, Layer, LayerContent};
 use photocraft_geom::Rect;
 
-use crate::content::render_content_with;
+use crate::content::{fill_frame, render_content_with};
 use crate::extents::recycle_mask;
-use crate::{Buffer, BufferAlloc, Ctx, effects, mask_vals};
+use crate::{Buffer, BufferAlloc, Ctx, effects, mask_vals, shape_split};
 
 /// Where a layer stack sits, for knockouts: at the document's top level, and/or inside an
 /// isolated (non-pass-through) group. Photoshop stops a deep knockout at the bottom of the
@@ -250,6 +254,9 @@ pub(crate) fn composite_clipped_individually_with<A: BufferAlloc>(
     scope: Scope,
     alloc: &A,
 ) -> Result<(), A::Error> {
+    if fades_clipped_as_group(layer, cx.canvas) {
+        return composite_clipped_faded_with(layer, clipped, backdrop, cx, scope, alloc);
+    }
     let rect = backdrop.rect;
     let n = backdrop.px.len();
     let floor = if clipped.iter().any(|c| c.visible && c.advanced.knockout == Knockout::Shallow) { Some(alloc.clone(backdrop)?) } else { None };
@@ -278,6 +285,79 @@ pub(crate) fn composite_clipped_individually_with<A: BufferAlloc>(
                 if *k < 1.0 {
                     *p = mix(*b, *p, k.max(0.0));
                 }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Whether `layer`'s opacity and masks fade it and its individually blended clipped layers
+/// together ([`composite_clipped_faded_with`]). A base with effects or a knockout keeps drawing
+/// them faded on their own, as nothing shows how its masks would shape them in a faded group.
+/// So does a Dissolve base, whose opacity scatters pixels rather than fading them, a gradient or
+/// pattern fill its masks lay out, which would move without them, a Frame, whose stroke follows
+/// its vector mask, and a type layer, which blends through its own text gamma.
+fn fades_clipped_as_group(layer: &Layer, canvas: Rect) -> bool {
+    let laid_out_by_masks = matches!(&layer.content, LayerContent::Fill(f) if !matches!(f, Fill::Solid(_))) && fill_frame(layer, canvas) != canvas;
+    !effects::has_effects(layer)
+        && layer.advanced.knockout == Knockout::None
+        && layer.blend != BlendMode::Dissolve
+        && !laid_out_by_masks
+        && shape_split::frame_shape(layer).is_none()
+        && !matches!(layer.content, LayerContent::Text(_))
+}
+
+/// Blend Clipped Layers as Group off, as Photoshop draws it: the base, then each visible clipped
+/// layer composited in its own mode onto a copy of the backdrop, the clipped layers inside the
+/// base's shape (its content's alpha, or the whole layer with Transparency Shapes Layer off). The
+/// base's opacity and masks then fade that whole result into the backdrop, as a group's do, so an
+/// opaque clipped layer covers the base instead of being drawn over its faded pixels. psd-tools'
+/// clipping-order/clipping-independent-*.psd are drawn so. A clipped layer's shallow knockout
+/// stops at the backdrop beneath the base.
+fn composite_clipped_faded_with<A: BufferAlloc>(
+    layer: &Layer,
+    clipped: &[Layer],
+    backdrop: &mut Buffer,
+    cx: &Ctx,
+    scope: Scope,
+    alloc: &A,
+) -> Result<(), A::Error> {
+    let rect = backdrop.rect;
+    let n = backdrop.px.len();
+    let floor = if clipped.iter().any(|c| c.visible && c.advanced.knockout == Knockout::Shallow) { Some(alloc.clone(backdrop)?) } else { None };
+    let op = layer.opacity.clamp(0.0, 1.0);
+    let cover = mask_vals(layer, rect, cx).map_or_else(|| vec![op; n], |m| m.iter().map(|m| m * op).collect());
+    let start = cover.iter().any(|&k| k < 1.0).then(|| alloc.clone(backdrop)).transpose()?;
+    let mut whole = layer.clone();
+    whole.opacity = 1.0;
+    whole.mask = None;
+    whole.vector_mask = None;
+    crate::composite::composite_layer_with(&whole, &[], backdrop, cx, None, scope, alloc)?;
+    let shape = match render_content_with(&whole, rect, cx, alloc)? {
+        Some(b) if layer.advanced.transparency_shapes => b.px.iter().map(|p| p[3]).collect::<Vec<_>>(),
+        _ => vec![1.0; n],
+    };
+    if shape.len() != n || cover.len() != n {
+        return Ok(());
+    }
+    // A fully covered result never mixes with the previous backdrop.
+    let needs_mix = shape.iter().any(|&k| k < 1.0);
+    for c in clipped.iter().filter(|c| c.visible) {
+        let before = needs_mix.then(|| alloc.clone(backdrop)).transpose()?;
+        let t = knockout_target_with(c, floor.as_ref(), rect, cx, Scope { root: false, ..scope }, alloc)?;
+        crate::composite::composite_layer_with(c, &[], backdrop, cx, t.as_deref(), scope, alloc)?;
+        if let Some(before) = before {
+            for ((p, b), k) in backdrop.px.iter_mut().zip(&before.px).zip(&shape) {
+                if *k < 1.0 {
+                    *p = mix(*b, *p, k.max(0.0));
+                }
+            }
+        }
+    }
+    if let Some(start) = start {
+        for ((p, b), k) in backdrop.px.iter_mut().zip(&start.px).zip(&cover) {
+            if *k < 1.0 {
+                *p = mix(*b, *p, k.max(0.0));
             }
         }
     }
