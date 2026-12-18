@@ -153,3 +153,9 @@ longer used or shipped.
 Mac Nightly metadata tests (`packaging/macos/nightly_plist_tests.py`) generate plist dictionaries and owned sentinel bytes from this repository's app-owned Info.plist template. They use no native binaries, signing credentials, external products or archives; @skylartaylor.
 
 Windows nightly signing-policy tests generate dummy environment values, signature-status objects and owned sentinel bytes. They never contain signing material or invoke a compiler, signing tool or network; @skylartaylor.
+
+## Bundled in the headless WebAssembly package
+
+| Path | Title | Author | Source | License |
+|---|---|---|---|---|
+| `crates/headless-wasm/profiles/swop-tr003-coated.icc` | SWOP TR003 Coated ICC profile | Richard Hughes | [colord 1.4.8](https://github.com/hughsie/colord), based on ANSI/CGATS/SWOP TR 003-2007 | CC0 1.0, [profile notice](crates/headless-wasm/profiles/NOTICE.txt) |

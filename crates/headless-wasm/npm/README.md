@@ -52,7 +52,7 @@ const wasm = await readFile(wasmUrl);
 const engine = await init({ module_or_path: wasm });
 ```
 
-A reader fills the supplied buffer synchronously or throws. The reader is needed only during construction. For larger files, use random access such as Node's `readSync` or a worker's `FileReaderSync`. Inspect `warnings()` after opening, or pass `rejectDamaged: true` to reject partial recovery. The optional second constructor argument also accepts `skipHiddenPixels`, `allowLargePsd`, and a `defaultCmykProfile` ICC byte array for untagged CMYK.
+A reader fills the supplied buffer synchronously or throws. The reader is needed only during construction. For larger files, use random access such as Node's `readSync` or a worker's `FileReaderSync`. Inspect `warnings()` after opening, or pass `rejectDamaged: true` to reject partial recovery. The optional second constructor argument also accepts `skipHiddenPixels`, `allowLargePsd`, and a `defaultCmykProfile` ICC byte array to override the bundled US SWOP TR003 default for untagged CMYK. A profile embedded in the PSD takes precedence over both.
 
 Use `setContents(layer, width, height, rgba)` and `resetContents(layer)` to edit a smart object's preview. Supply straight-alpha RGBA at the original content size. Layers with the same `contents` key refer to a shared source and can be edited by the caller as a group. `layerBounds` returns left, top, right and bottom, and `layerPixels` extracts a rectangle in document coordinates. The renderer returns a pointer into WASM memory. Copy the view before another WASM call. Reduction is a power of two from 1 through 256. PNG export always uses the full canvas.
 

@@ -1,6 +1,6 @@
 {
   "name": "@riptech/photocraft",
-  "version": "0.24.6-riptech.1",
+  "version": "0.24.6-riptech.2",
   "description": "Unofficial headless PhotoCraft WebAssembly build",
   "type": "module",
   "license": "MIT OR Apache-2.0",

@@ -244,3 +244,7 @@ Original src/avx2/fdct.rs opening notice
  * Based on the x86 SIMD extension for IJG JPEG library
  * Copyright (C) 1999-2006, MIYASAKA Masaru.
  */
+
+The headless WebAssembly package includes the SWOP TR003 Coated ICC profile
+from colord 1.4.8 under CC0 1.0. The characterization data come from
+ANSI/CGATS/SWOP TR 003-2007. See crates/headless-wasm/profiles/NOTICE.txt.
