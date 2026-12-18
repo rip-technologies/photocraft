@@ -1,7 +1,7 @@
 name: Build and publish PhotoCraft for npm
 on:
   push:
-    branches: [release/v0.24.6]
+    branches: [npm-release-v0.24.6]
     tags: ['npm-v*']
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Verify the release tag
         if: github.ref_type == 'tag'
         run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/release/v0.24.6
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/npm-release-v0.24.6
           test "$GITHUB_REF_NAME" = "npm-v$(node -p 'require("./package.json").version')"
       - name: Install pinned WebAssembly toolchain
         run: |
