@@ -1,11 +1,20 @@
-# PhotoCraft headless WebAssembly
+# @riptech/photocraft
+
+An unofficial build of PhotoCraft v0.24.6 with six rendering backports:
+
+- Hue/Saturation combines overlapping colour ranges correctly ([PR #25512](https://github.com/storytold/photocraft/pull/25512)).
+- Hue/Saturation matches the measured edges of colour ranges ([PR #16062](https://github.com/storytold/photocraft/pull/16062), CPU and GPU range tables).
+- Hue/Saturation applies range lightness before hue and saturation ([PR #25511](https://github.com/storytold/photocraft/pull/25511)).
+- Feathered masks on solid fills can extend past stored pixels ([PR #25513](https://github.com/storytold/photocraft/pull/25513)).
+- A clipping group's base opacity and masks fade the clipped layers when clipping as a group is off ([issue #25514](https://github.com/storytold/photocraft/issues/25514)).
+- A solid or gradient fill extends past stored pixels so effects at the canvas edge render correctly ([issue #25515](https://github.com/storytold/photocraft/issues/25515)).
 
 Open and render a PSD from JavaScript using PhotoCraft's compositor. The package works in a browser, in a web worker, and in Node.js or Bun. It needs WebAssembly SIMD support. The npm tarball includes the compiled engine and has no install-time build.
 
 Initialize once per JavaScript realm. A browser or web worker can use the generated loader's default URL. Bundlers should emit the `photocraft_bg.wasm` asset alongside the module or pass their emitted asset URL to `init({ module_or_path: url })`.
 
 ```js
-import init, { PsdDocument } from "photocraft-headless";
+import init, { PsdDocument } from "@riptech/photocraft";
 
 const engine = await init();
 const bytes = new Uint8Array(await (await fetch("/sample.psd")).arrayBuffer());
@@ -38,7 +47,7 @@ try {
 In Node.js or Bun, initialize from the package's installed WASM bytes using `readFile` from `node:fs/promises`:
 
 ```js
-const wasm = await readFile(new URL(import.meta.resolve("photocraft-headless/wasm")));
+const wasm = await readFile(new URL(import.meta.resolve("@riptech/photocraft/wasm")));
 const engine = await init({ module_or_path: wasm });
 ```
 

@@ -1,0 +1,80 @@
+name: Build and publish PhotoCraft for npm
+on:
+  push:
+    branches: [release/v0.24.6]
+    tags: ['npm-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'rip-technologies/photocraft'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: crates/headless-wasm/npm
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - name: Verify the release tag
+        if: github.ref_type == 'tag'
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/release/v0.24.6
+          test "$GITHUB_REF_NAME" = "npm-v$(node -p 'require("./package.json").version')"
+      - name: Install pinned WebAssembly toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          echo RUSTUP_TOOLCHAIN=1.100.0 >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/wasm-tools"
+          cd "$RUNNER_TEMP/wasm-tools"
+          curl -fsSL https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz -o binaryen.tar.gz
+          curl -fsSL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz -o wasm-bindgen.tar.gz
+          sha256sum --check <<'SUMS'
+          1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  binaryen.tar.gz
+          9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  wasm-bindgen.tar.gz
+          SUMS
+          tar -xzf binaryen.tar.gz --strip-components=1
+          tar -xzf wasm-bindgen.tar.gz --strip-components=1
+          printf '%s\n' "$PWD" "$PWD/bin" >> "$GITHUB_PATH"
+      - run: npm run build
+      - run: node smoke.mjs
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref_type == 'tag'
+        with:
+          name: photocraft-npm
+          path: ${{ runner.temp }}/*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.1
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: photocraft-npm
+          path: ${{ runner.temp }}/photocraft-npm
+      - name: Publish the package
+        working-directory: ${{ runner.temp }}/photocraft-npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: |
+          package=(./*.tgz)
+          test "${#package[@]}" = 1
+          npm publish "${package[0]}" --access public --provenance
