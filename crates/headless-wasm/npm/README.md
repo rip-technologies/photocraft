@@ -1,9 +1,10 @@
 # @riptech/photocraft
 
-An unofficial build of PhotoCraft `main` at [`70f5bbcdd6`](https://github.com/storytold/photocraft/commit/70f5bbcdd63ed2277acbca21eab4dde9dcd47d23) (after v0.24.6), with the [headless bindings](https://github.com/storytold/photocraft/pull/26083) and three rendering patches that are not merged upstream yet:
+An unofficial build of PhotoCraft `main` at [`70f5bbcdd6`](https://github.com/storytold/photocraft/commit/70f5bbcdd63ed2277acbca21eab4dde9dcd47d23) (after v0.24.6), with the [headless bindings](https://github.com/storytold/photocraft/pull/26083) and four rendering patches that are not merged upstream yet:
 
 - Hue/Saturation matches the measured edges of colour ranges in 8-bit documents ([PR #27721](https://github.com/storytold/photocraft/pull/27721)).
 - Feathered masks on solid fills can extend past stored pixels ([PR #25513](https://github.com/storytold/photocraft/pull/25513)).
+- Placed art ends on its own edges instead of running up to a pixel past them ([PR #27812](https://github.com/storytold/photocraft/pull/27812)).
 - A clipping group's base opacity and masks fade the clipped layers when clipping as a group is off ([issue #25514](https://github.com/storytold/photocraft/issues/25514)).
 
 Open and render a PSD from JavaScript using PhotoCraft's compositor. The package works in a browser, in a web worker, and in Node.js or Bun. It needs WebAssembly SIMD support. The npm tarball includes the compiled engine and has no install-time build.
