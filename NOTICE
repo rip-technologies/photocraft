@@ -279,3 +279,7 @@ Source: https://crates.io/crates/sysinfo/0.39.6 and https://github.com/Guillaume
 
 The MIT permission and warranty terms are retained in LICENSE-MIT; Apache-2.0 terms
 are retained in LICENSE-APACHE. These published packages contain no separate NOTICE file.
+
+The headless WebAssembly package includes the SWOP TR003 Coated ICC profile
+from colord 1.4.8 under CC0 1.0. The characterization data come from
+ANSI/CGATS/SWOP TR 003-2007. See crates/headless-wasm/profiles/NOTICE.txt.

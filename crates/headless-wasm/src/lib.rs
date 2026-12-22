@@ -63,7 +63,7 @@ fn open_error(error: &IoError) -> JsValue {
 #[wasm_bindgen(typescript_custom_section)]
 const OPEN_OPTIONS: &str = "
 export interface OpenOptions {
-    /** ICC profile for an untagged CMYK document. Defaults to PhotoCraft's conversion. */
+    /** ICC profile for an untagged CMYK document. Defaults to US SWOP TR003. */
     defaultCmykProfile?: Uint8Array;
     /** Discard the pixels of hidden layers while opening. Defaults to false. */
     skipHiddenPixels?: boolean;
@@ -160,7 +160,10 @@ impl PsdDocument {
         doc.metadata.psd_resources.clear();
         drop_embedded_files(&mut doc.layers);
         if doc.mode == ColorMode::Cmyk && doc.icc_profile.is_none() {
-            doc.icc_profile = options.and_then(|options| options.default_cmyk_profile()).map(|profile| Arc::new(profile.to_vec()));
+            let profile = options
+                .and_then(|options| options.default_cmyk_profile())
+                .map_or_else(|| include_bytes!("../profiles/swop-tr003-coated.icc").to_vec(), |profile| profile.to_vec());
+            doc.icc_profile = Some(Arc::new(profile));
         }
         let stale = doc.bounds();
         let warnings = opened.warnings;

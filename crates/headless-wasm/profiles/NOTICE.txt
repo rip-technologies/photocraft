@@ -1,0 +1,10 @@
+SWOP TR003 Coated color profile (swop-tr003-coated.icc)
+
+From colord 1.4.8, https://github.com/hughsie/colord
+Copyright (c) 2012 Richard Hughes
+Dedicated to the public domain under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+The source of the characterization data is the Technical Report ANSI/CGATS/SWOP TR 003-2007.
+Copyright 2007 by NPES The Association for Suppliers of Printing, Publishing and Converting Technologies.
+Profiles, or other derivative work, based on these data may be distributed with no further permissions from CGATS.
+However, this Technical Report must be identified as the source of the characterization data.

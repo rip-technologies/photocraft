@@ -176,3 +176,9 @@ Windows nightly signing-policy tests generate dummy environment values, signatur
 | `sysinfo` 0.39.6 (unmodified dependency) | [sysinfo 0.39.6](https://crates.io/crates/sysinfo/0.39.6), [upstream](https://github.com/GuillaumeGomez/sysinfo) | MIT; package licence files checked, copyright notices in `NOTICE` |
 
 The Inner Glow anti-aliasing tests (`crates/compose/src/effects/inner_glow_anti_alias_tests.rs` and the GPU parity test) use original quadrilateral coverage and synthetic contours generated in code for PhotoCraft, MIT OR Apache-2.0. No files or samples came from external applications.
+
+## Bundled in the headless WebAssembly package
+
+| Path | Title | Author | Source | License |
+|---|---|---|---|---|
+| `crates/headless-wasm/profiles/swop-tr003-coated.icc` | SWOP TR003 Coated ICC profile | Richard Hughes | [colord 1.4.8](https://github.com/hughsie/colord), based on ANSI/CGATS/SWOP TR 003-2007 | CC0 1.0, [profile notice](crates/headless-wasm/profiles/NOTICE.txt) |
