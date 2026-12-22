@@ -650,6 +650,12 @@ fn sample_crop_bilinear(plan: CropBilinearPlan, at: &impl Fn(i32, i32, usize) ->
     Ok(())
 }
 
+/// `h` scaled so its last entry is 1 (the same map), or `None` when that entry is zero or not finite.
+fn normalized(h: &Homography) -> Option<Homography> {
+    let w = h.0[8];
+    (w.is_finite() && w.abs() > 1e-12).then(|| Homography(h.0.map(|v| v / w)))
+}
+
 /// The whole-pixel box `canvas` lands in under a scale and move `h`: each edge rounded to the
 /// nearest pixel, halves up, as the reference application draws a placed smart object (#13273). The
 /// bounds of all four mapped corners, so a skew too small to count still moves the box as far as it
@@ -658,6 +664,8 @@ fn sample_crop_bilinear(plan: CropBilinearPlan, at: &impl Fn(i32, i32, usize) ->
 /// too thin to round to a pixel stays antialiased), not finite or past the `i32` range.
 fn snapped_box(canvas: Rect, h: &Homography) -> Option<Rect> {
     const SNAP: f64 = 1e-6;
+    // The same map at any overall scale of the matrix, so the tolerance is measured against one form.
+    let h = &normalized(h)?;
     let near_zero = |v: f64| v.abs() < 1e-9;
     if !(near_zero(h.0[1]) && near_zero(h.0[3]) && h.0[6] == 0.0 && h.0[7] == 0.0) {
         return None;
